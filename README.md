@@ -25,7 +25,7 @@ La app se conecta a nuestros microservicios en Spring Boot (repositorio [AlbaLab
 - **Catálogo de programas y productos** que llega desde el contenidos-service, con filtro dinámico mientras se escribe.
 - **Formulario "Quiero colaborar"** con texto, número, fecha, lista desplegable, switch y checkbox, todos validados.
 - **CRUD de colaboraciones en el vinculacion-service**: crear (POST), listar (GET), editar (PUT) y eliminar (DELETE). El servidor asigna el estado RECIBIDA y la fecha de creación.
-- **Indicadores del día (API externa)**: UF, dólar y UTM desde mindicador.cl, consumidos con Retrofit. Si mindicador.cl está caído, la app usa una fuente temporal (open.er-api.com) con el dólar y el euro en pesos, y muestra un aviso de que faltan la UF y la UTM.
+- **Indicadores del día (API externa)**: UF, dólar y UTM desde mindicador.cl, consumidos con Retrofit. Si mindicador.cl no responde en 4 segundos, la app usa una fuente temporal (open.er-api.com) con el dólar y el euro en pesos, y muestra un aviso de que faltan la UF y la UTM.
 - **Perfil** con foto desde la galería o la cámara.
 - **Notificación local** al registrar una colaboración y recordatorio con WorkManager.
 - **Pruebas unitarias** (Kotest + MockK + JUnit 5) y **prueba de interfaz** (Compose UI Test).
@@ -46,7 +46,7 @@ Así se ve la pantalla cuando mindicador.cl está caído:
 
 ### Microservicios propios (Retrofit, `data/remote/MicroserviciosService.kt` y `RetrofitMicroservicios.kt`)
 
-Todas las llamadas pasan por el **api-gateway** en `http://10.0.2.2:9090/` (10.0.2.2 es el computador visto desde el emulador). Las rutas que no son `/auth` necesitan el encabezado `Authorization: Bearer <token>`.
+Todas las llamadas pasan por el **api-gateway** en `http://localhost:9090/`. El teléfono (emulador o celular conectado por USB) llega al gateway del PC con `adb reverse tcp:9090 tcp:9090`. Las rutas que no son `/auth` necesitan el encabezado `Authorization: Bearer <token>`.
 
 | Método | Endpoint | Microservicio | Uso en la app |
 |---|---|---|---|
@@ -63,8 +63,10 @@ Todas las llamadas pasan por el **api-gateway** en `http://10.0.2.2:9090/` (10.0
 1. Levantar los microservicios siguiendo el README de [AlbaLab-Microservicios](https://github.com/GiuliannoInostroza/AlbaLab-Microservicios) (MySQL encendido, `build-all.bat` y `docker compose up -d`).
 2. Clonar este repositorio y abrirlo en Android Studio.
 3. Esperar a que Gradle sincronice las dependencias.
-4. Crear un dispositivo en Device Manager (por ejemplo Pixel 7 con API 35) y presionar **Run**.
-5. Crear una cuenta en "Regístrate" y elegir un método de verificación (en el emulador: contraseña de la cuenta o huella simulada).
+4. Crear un dispositivo en Device Manager (por ejemplo Pixel 7 con API 35) o conectar un celular Android por USB con la depuración USB activada.
+5. Conectar el teléfono con el gateway del PC: `adb reverse tcp:9090 tcp:9090` (hay que repetirlo cada vez que se reinicia el emulador o se vuelve a enchufar el celular).
+6. Presionar **Run**.
+7. Crear una cuenta en "Regístrate" y elegir un método de verificación (en el emulador: contraseña de la cuenta o huella simulada).
 
 ### Pruebas
 
