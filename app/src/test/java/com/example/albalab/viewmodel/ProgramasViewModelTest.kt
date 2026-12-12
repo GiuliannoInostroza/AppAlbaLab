@@ -1,5 +1,8 @@
 package com.example.albalab.viewmodel
 
+import io.kotest.matchers.nulls.shouldNotBeNull
+import io.mockk.coVerify
+import com.example.albalab.data.model.NuevoPrograma
 import com.example.albalab.data.model.Programa
 import com.example.albalab.data.repository.ProgramaRepository
 import io.kotest.core.spec.style.StringSpec
@@ -68,5 +71,60 @@ class ProgramasViewModelTest : StringSpec({
         val viewModel = ProgramasViewModel(mockRepo)
         viewModel.cargarProgramas()
         viewModel.error.value!! shouldContain "Tu sesión expiró"
+    }
+
+    // ---------- Agregar programa (administrador) ----------
+    "validarNuevo() debe revisar nombre, descripción y destino" {
+        val viewModel = ProgramasViewModel(mockk())
+        viewModel.onNuevoNombreChange("Ta")
+        viewModel.onNuevaDescripcionChange("corta")
+        viewModel.onNuevoDestinoChange("x")
+        viewModel.validarNuevo() shouldBe false
+        val errores = viewModel.nuevo.value.errores
+        errores.nombre.shouldNotBeNull()
+        errores.descripcion.shouldNotBeNull()
+        errores.destinoAporte.shouldNotBeNull()
+    }
+
+    "tipoSegunCategoria() debe elegir el tipo de colaboración" {
+        val viewModel = ProgramasViewModel(mockk())
+        viewModel.tipoSegunCategoria("Producto") shouldBe "Compra de productos"
+        viewModel.tipoSegunCategoria("Servicio RSE") shouldBe "Alianza empresarial"
+        viewModel.tipoSegunCategoria("Programa") shouldBe "Donación"
+    }
+
+    "crearPrograma() válido debe enviarlo, limpiar el formulario y recargar la lista" {
+        val mockRepo = mockk<ProgramaRepository>()
+        coEvery { mockRepo.crear(any()) } returns regalos
+        coEvery { mockRepo.obtenerProgramas() } returns listOf(taller, regalos)
+        val viewModel = ProgramasViewModel(mockRepo)
+        viewModel.onNuevoNombreChange("Regalos corporativos")
+        viewModel.onNuevaCategoriaChange("Producto")
+        viewModel.onNuevaDescripcionChange("Packs para empresas")
+        viewModel.onNuevoDestinoChange("Insumos")
+        var listo = false
+        viewModel.crearPrograma { listo = true }
+        listo shouldBe true
+        coVerify { mockRepo.crear(NuevoPrograma("Regalos corporativos", "Producto", "Packs para empresas", "Insumos", "Compra de productos")) }
+        viewModel.nuevo.value.nombre shouldBe ""
+        viewModel.programasFiltrados.value shouldContainExactly listOf(taller, regalos)
+    }
+
+    "crearPrograma() inválido no llama al microservicio" {
+        val mockRepo = mockk<ProgramaRepository>()
+        val viewModel = ProgramasViewModel(mockRepo)
+        viewModel.crearPrograma { }
+        coVerify(exactly = 0) { mockRepo.crear(any()) }
+    }
+
+    "crearPrograma() sin ser ADMIN (403) debe mostrar que no tiene permiso" {
+        val mockRepo = mockk<ProgramaRepository>()
+        coEvery { mockRepo.crear(any()) } throws HttpException(Response.error<Any>(403, "".toResponseBody(null)))
+        val viewModel = ProgramasViewModel(mockRepo)
+        viewModel.onNuevoNombreChange("Taller nuevo")
+        viewModel.onNuevaDescripcionChange("Descripción larga del taller")
+        viewModel.onNuevoDestinoChange("Materiales")
+        viewModel.crearPrograma { }
+        viewModel.nuevo.value.errores.general!! shouldContain "no tiene permiso"
     }
 })

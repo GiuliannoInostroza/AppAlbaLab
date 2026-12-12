@@ -1,5 +1,7 @@
 package com.example.albalab.repository
 
+import io.kotest.matchers.shouldBe
+import com.example.albalab.data.model.NuevoPrograma
 import com.example.albalab.data.model.Programa
 import com.example.albalab.data.remote.MicroserviciosService
 import com.example.albalab.data.remote.RetrofitMicroservicios
@@ -24,6 +26,18 @@ class ProgramaRepositoryTest : StringSpec({
         val repo = ProgramaRepository(mockApi)
         runTest {
             repo.obtenerProgramas() shouldContainExactly fakeProgramas
+        }
+    }
+
+    "crear() debe hacer POST /programas con el token" {
+        val nuevo = NuevoPrograma("Taller nuevo", "Programa", "Descripción larga", "Materiales", "Donación")
+        val creado = Programa(8, "Taller nuevo", "Programa", "Descripción larga", "Materiales", "Donación")
+        RetrofitMicroservicios.token = "abc"
+        val mockApi = mockk<MicroserviciosService>()
+        coEvery { mockApi.crearPrograma("Bearer abc", nuevo) } returns creado
+        val repo = ProgramaRepository(mockApi)
+        runTest {
+            repo.crear(nuevo) shouldBe creado
         }
     }
 })

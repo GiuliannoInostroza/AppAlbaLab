@@ -1,5 +1,6 @@
 package com.example.albalab.viewmodel
 
+import com.example.albalab.data.model.Rol
 import android.app.Application
 import com.example.albalab.data.Notificaciones
 import com.example.albalab.data.model.Colaboracion
@@ -214,5 +215,23 @@ class ColaboracionViewModelTest : StringSpec({
         val viewModel = crearViewModel()
         viewModel.eliminar(colaboracion)
         viewModel.error.value.shouldNotBeNull()
+    }
+
+    // ---------- Privilegios por rol ----------
+    "configurarRol() debe dejar solo los tipos que permite el rol" {
+        val viewModel = crearViewModel()
+        viewModel.tipos.value.size shouldBe 5
+        viewModel.configurarRol(Rol.Voluntario)
+        viewModel.tipos.value shouldBe listOf("Voluntariado", "Capacitación")
+        viewModel.configurarRol(Rol.Admin)
+        viewModel.tipos.value.size shouldBe 5
+    }
+
+    "un tipo que el rol no permite no es válido" {
+        val viewModel = crearViewModel()
+        viewModel.configurarRol(Rol.Donante)
+        llenarFormulario(viewModel, "Voluntariado", "5", System.currentTimeMillis())
+        viewModel.validarFormulario() shouldBe false
+        viewModel.formulario.value.errores.tipo shouldBe "Tu tipo de cuenta no permite esta colaboración"
     }
 })
