@@ -9,3 +9,12 @@ data class Programa(
     val destinoAporte: String,    // En qué se usa el aporte del colaborador
     val tipoColaboracion: String  // Tipo que se marca al pulsar "Quiero colaborar"
 )
+
+// Lo que se envía al crear un programa (sin id: lo asigna la base de datos del contenidos-service)
+data class NuevoPrograma(
+    val nombre: String,
+    val categoria: String,
+    val descripcion: String,
+    val destinoAporte: String,
+    val tipoColaboracion: String
+)

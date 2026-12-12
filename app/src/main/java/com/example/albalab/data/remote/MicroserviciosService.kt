@@ -2,6 +2,11 @@ package com.example.albalab.data.remote
 
 import com.example.albalab.data.model.Colaboracion
 import com.example.albalab.data.model.Credenciales
+import com.example.albalab.data.model.NuevaClave
+import com.example.albalab.data.model.NuevoPrograma
+import com.example.albalab.data.model.RespuestaCodigo
+import com.example.albalab.data.model.RespuestaEstado
+import com.example.albalab.data.model.SolicitudCodigo
 import com.example.albalab.data.model.Programa
 import com.example.albalab.data.model.RespuestaLogin
 import com.example.albalab.data.model.RespuestaRegistro
@@ -23,9 +28,23 @@ interface MicroserviciosService {
     @POST("auth/login")
     suspend fun login(@Body credenciales: Credenciales): RespuestaLogin
 
+    // Recuperar contraseña: 1) pedir el código, 2) cambiar la clave con ese código
+    @POST("auth/recuperar")
+    suspend fun pedirCodigo(@Body solicitud: SolicitudCodigo): RespuestaCodigo
+
+    @POST("auth/restablecer")
+    suspend fun restablecerClave(@Body nuevaClave: NuevaClave): RespuestaEstado
+
     // contenidos-service
     @GET("programas")
     suspend fun getProgramas(@Header("Authorization") token: String): List<Programa>
+
+    // Solo funciona con el token de un ADMIN: con otro rol el gateway responde 403
+    @POST("programas")
+    suspend fun crearPrograma(
+        @Header("Authorization") token: String,
+        @Body programa: NuevoPrograma
+    ): Programa
 
     // vinculacion-service: CRUD de las solicitudes de colaboración
     @GET("solicitudes/usuario/{correo}")

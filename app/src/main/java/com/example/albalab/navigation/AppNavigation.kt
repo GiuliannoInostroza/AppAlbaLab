@@ -19,6 +19,7 @@ import com.example.albalab.ui.screens.MisColaboracionesScreen
 import com.example.albalab.ui.screens.PerfilScreen
 import com.example.albalab.ui.screens.ProgramasScreen
 import com.example.albalab.ui.screens.PruebaVidaScreen
+import com.example.albalab.ui.screens.RecuperarScreen
 import com.example.albalab.ui.screens.RegistroScreen
 import com.example.albalab.ui.screens.VerificacionScreen
 import com.example.albalab.ui.screens.IndicadoresScreen
@@ -75,6 +76,9 @@ fun AppNavigation() {
         }
         composable(Screen.Registro.route) {
             RegistroScreen(mainViewModel, usuarioViewModel)
+        }
+        composable(Screen.Recuperar.route) {
+            RecuperarScreen(mainViewModel, usuarioViewModel)
         }
         composable(Screen.Verificacion.route) {
             VerificacionScreen(mainViewModel, usuarioViewModel)

@@ -7,6 +7,8 @@ import com.example.albalab.data.Notificaciones
 import com.example.albalab.data.model.Colaboracion
 import com.example.albalab.data.model.ColaboracionErrores
 import com.example.albalab.data.model.ColaboracionUiState
+import com.example.albalab.data.model.Rol
+import com.example.albalab.data.model.TIPOS_COLABORACION
 import com.example.albalab.data.remote.RetrofitMicroservicios
 import com.example.albalab.data.repository.ColaboracionRepository
 import com.example.albalab.ui.utils.formatearFecha
@@ -22,7 +24,14 @@ class ColaboracionViewModel @JvmOverloads constructor(
     private val repositorio: ColaboracionRepository = ColaboracionRepository()
 ) : AndroidViewModel(application) {
 
-    val tipos = listOf("Donación", "Voluntariado", "Alianza empresarial", "Compra de productos", "Capacitación")
+    // Tipos que aparecen en la lista desplegable: dependen del rol del usuario
+    private val _tipos = MutableStateFlow(TIPOS_COLABORACION)
+    val tipos: StateFlow<List<String>> = _tipos
+
+    // Se llama al abrir el formulario con el rol del usuario (privilegios por rol)
+    fun configurarRol(rol: Rol) {
+        _tipos.value = rol.tiposPermitidos
+    }
 
     private val _formulario = MutableStateFlow(ColaboracionUiState())
     val formulario: StateFlow<ColaboracionUiState> = _formulario
@@ -159,7 +168,11 @@ class ColaboracionViewModel @JvmOverloads constructor(
 
         val errores = ColaboracionErrores(
             nombre = if (datos.nombre.trim().length < 3) "Escribe al menos 3 letras" else null,
-            tipo = if (datos.tipo.isBlank()) "Elige cómo quieres colaborar" else null,
+            tipo = when {
+                datos.tipo.isBlank() -> "Elige cómo quieres colaborar"
+                datos.tipo !in _tipos.value -> "Tu tipo de cuenta no permite esta colaboración"
+                else -> null
+            },
             cantidad = errorCantidad,
             fecha = errorFecha,
             mensaje = if (datos.mensaje.trim().length < 10) "Cuéntanos un poco más (mínimo 10 caracteres)" else null,

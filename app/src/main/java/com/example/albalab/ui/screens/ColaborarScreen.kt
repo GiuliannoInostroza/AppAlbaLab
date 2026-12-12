@@ -87,6 +87,13 @@ fun ColaborarScreen(
 ) {
     val context = LocalContext.current
     val formulario by colaboracionViewModel.formulario.collectAsState()
+    val tipos by colaboracionViewModel.tipos.collectAsState()
+    val rol by usuarioViewModel.rol.collectAsState()
+
+    // Privilegios por rol: la lista desplegable muestra solo los tipos que permite el rol
+    LaunchedEffect(rol) {
+        colaboracionViewModel.configurarRol(rol)
+    }
     val guardado by colaboracionViewModel.guardadoCorrectamente.collectAsState()
     val error by colaboracionViewModel.error.collectAsState()
     val usuario by usuarioViewModel.usuarioActual.collectAsState()
@@ -192,7 +199,7 @@ fun ColaborarScreen(
                         expanded = tipoExpandido,
                         onDismissRequest = { tipoExpandido = false }
                     ) {
-                        colaboracionViewModel.tipos.forEach { tipo ->
+                        tipos.forEach { tipo ->
                             DropdownMenuItem(
                                 text = { Text(tipo) },
                                 onClick = {

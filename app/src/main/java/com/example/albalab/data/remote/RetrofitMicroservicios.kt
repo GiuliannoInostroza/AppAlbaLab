@@ -24,12 +24,13 @@ object RetrofitMicroservicios {
         return "Bearer $token"
     }
 
-    // Mensaje para el usuario según el error: 401 = el token venció (dura 1 hora)
+    // Mensaje para el usuario según el error: 401 = el token venció (dura 1 hora),
+    // 403 = el rol del usuario no tiene permiso para esa acción
     fun mensajeDeError(e: Exception): String {
-        return if (e is HttpException && e.code() == 401) {
-            "Tu sesión expiró. Cierra sesión y vuelve a entrar."
-        } else {
-            "No se pudo conectar con el servidor. Revisa que los microservicios estén encendidos."
+        return when {
+            e is HttpException && e.code() == 401 -> "Tu sesión expiró. Cierra sesión y vuelve a entrar."
+            e is HttpException && e.code() == 403 -> "Tu tipo de cuenta no tiene permiso para esta acción."
+            else -> "No se pudo conectar con el servidor. Revisa que los microservicios estén encendidos."
         }
     }
 }

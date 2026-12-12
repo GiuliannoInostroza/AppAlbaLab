@@ -1,5 +1,6 @@
 package com.example.albalab.ui.screens
 
+import android.widget.Toast
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
@@ -20,7 +21,11 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Clear
+import androidx.compose.material.icons.filled.Description
+import androidx.compose.material.icons.filled.Inventory
+import androidx.compose.material.icons.filled.VolunteerActivism
 import androidx.compose.material.icons.filled.ExpandMore
 import androidx.compose.material.icons.filled.Handshake
 import androidx.compose.material.icons.filled.School
@@ -28,6 +33,8 @@ import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Storefront
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -40,16 +47,19 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import com.example.albalab.data.model.Programa
 import com.example.albalab.navigation.Screen
 import com.example.albalab.ui.components.BarraInferior
 import com.example.albalab.ui.components.BarraSuperior
+import com.example.albalab.ui.components.CampoTexto
 import com.example.albalab.viewmodel.ColaboracionViewModel
 import com.example.albalab.viewmodel.MainViewModel
 import com.example.albalab.viewmodel.ProgramasViewModel
@@ -67,6 +77,9 @@ fun ProgramasScreen(
     val programas by programasViewModel.programasFiltrados.collectAsState()
     val usuario by usuarioViewModel.usuarioActual.collectAsState()
     val error by programasViewModel.error.collectAsState()
+    val rol by usuarioViewModel.rol.collectAsState()
+    val context = LocalContext.current
+    var agregando by remember { mutableStateOf(false) }
 
     // Al abrir la pantalla se piden los programas al contenidos-service
     LaunchedEffect(Unit) {
@@ -95,6 +108,25 @@ fun ProgramasScreen(
             ) {
                 error?.let {
                     Text(text = it, color = MaterialTheme.colorScheme.error)
+                }
+                // Privilegio de ADMIN: solo él ve el botón y el formulario para agregar programas
+                if (rol.puedeCrearProgramas) {
+                    OutlinedButton(onClick = { agregando = !agregando }, modifier = Modifier.fillMaxWidth()) {
+                        Icon(Icons.Filled.Add, contentDescription = null)
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Text(if (agregando) "Cerrar formulario" else "Agregar programa (administrador)")
+                    }
+                    AnimatedVisibility(visible = agregando) {
+                        FormularioPrograma(
+                            programasViewModel = programasViewModel,
+                            onGuardar = {
+                                programasViewModel.crearPrograma {
+                                    agregando = false
+                                    Toast.makeText(context, "Programa agregado", Toast.LENGTH_SHORT).show()
+                                }
+                            }
+                        )
+                    }
                 }
                 // Cada letra que se escribe llama al ViewModel, que filtra la lista
                 OutlinedTextField(
@@ -135,6 +167,56 @@ fun ProgramasScreen(
                         }
                     )
                 }
+            }
+        }
+    }
+}
+
+// Formulario del administrador para agregar un programa (POST /programas)
+@Composable
+private fun FormularioPrograma(programasViewModel: ProgramasViewModel, onGuardar: () -> Unit) {
+    val nuevo by programasViewModel.nuevo.collectAsState()
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh)
+    ) {
+        Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            CampoTexto(
+                valor = nuevo.nombre,
+                onValorChange = programasViewModel::onNuevoNombreChange,
+                etiqueta = "Nombre",
+                icono = Icons.Filled.Inventory,
+                error = nuevo.errores.nombre
+            )
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                programasViewModel.categorias.forEach { categoria ->
+                    FilterChip(
+                        selected = nuevo.categoria == categoria,
+                        onClick = { programasViewModel.onNuevaCategoriaChange(categoria) },
+                        label = { Text(categoria) }
+                    )
+                }
+            }
+            CampoTexto(
+                valor = nuevo.descripcion,
+                onValorChange = programasViewModel::onNuevaDescripcionChange,
+                etiqueta = "Descripción",
+                icono = Icons.Filled.Description,
+                error = nuevo.errores.descripcion,
+                lineas = 2
+            )
+            CampoTexto(
+                valor = nuevo.destinoAporte,
+                onValorChange = programasViewModel::onNuevoDestinoChange,
+                etiqueta = "Destino del aporte",
+                icono = Icons.Filled.VolunteerActivism,
+                error = nuevo.errores.destinoAporte
+            )
+            nuevo.errores.general?.let {
+                Text(text = it, color = MaterialTheme.colorScheme.error)
+            }
+            Button(onClick = onGuardar, modifier = Modifier.fillMaxWidth()) {
+                Text("Guardar programa")
             }
         }
     }

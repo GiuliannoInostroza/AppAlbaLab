@@ -2,6 +2,9 @@ package com.example.albalab.data.repository
 
 import com.example.albalab.data.local.UsuarioDao
 import com.example.albalab.data.model.Credenciales
+import com.example.albalab.data.model.NuevaClave
+import com.example.albalab.data.model.Rol
+import com.example.albalab.data.model.SolicitudCodigo
 import com.example.albalab.data.model.Usuario
 import com.example.albalab.data.remote.MicroserviciosService
 import com.example.albalab.data.remote.RetrofitMicroservicios
@@ -13,12 +16,15 @@ open class UsuarioRepository(
     private val api: MicroserviciosService = RetrofitMicroservicios.api
 ) {
 
+    // Rol que entregó el auth-service en el último login
+    open var rolSesion: Rol = Rol.Donante
+
     // Devuelve false si el correo ya está registrado (en el servidor o en el teléfono)
-    open suspend fun registrar(nombre: String, correo: String, clave: String): Boolean {
+    open suspend fun registrar(nombre: String, correo: String, clave: String, rol: Rol = Rol.Donante): Boolean {
         if (usuarioDao.buscarPorCorreo(correo) != null) {
             return false
         }
-        val respuesta = api.registrar(Credenciales(correo, clave))
+        val respuesta = api.registrar(Credenciales(correo, clave, rol.codigo))
         if (respuesta.message != "Usuario creado exitosamente!") {
             return false
         }
@@ -40,6 +46,7 @@ open class UsuarioRepository(
             return null
         }
         RetrofitMicroservicios.token = respuesta.token
+        rolSesion = Rol.desdeCodigo(respuesta.role)
         val local = usuarioDao.buscarPorCorreo(correo)
         if (local != null) {
             return local
@@ -60,6 +67,31 @@ open class UsuarioRepository(
 
     open suspend fun actualizarFoto(usuario: Usuario, fotoUri: String) {
         usuarioDao.actualizar(usuario.copy(fotoUri = fotoUri))
+    }
+
+    // Editar perfil: el nombre se guarda en Room (persistencia local, UPDATE)
+    open suspend fun actualizarNombre(usuario: Usuario, nombre: String) {
+        usuarioDao.actualizar(usuario.copy(nombre = nombre))
+    }
+
+    // Recuperar contraseña, paso 1. Devuelve el código, o null si el correo no existe
+    open suspend fun pedirCodigo(correo: String): String? {
+        val respuesta = api.pedirCodigo(SolicitudCodigo(correo))
+        return if (respuesta.status == "ok") respuesta.codigo else null
+    }
+
+    // Paso 2: el auth-service cambia la clave si el código es correcto y no venció.
+    // También se actualiza el hash guardado en el teléfono (Room)
+    open suspend fun restablecerClave(correo: String, codigo: String, nuevaClave: String): Boolean {
+        val respuesta = api.restablecerClave(NuevaClave(correo, codigo, nuevaClave))
+        if (respuesta.status != "ok") {
+            return false
+        }
+        val local = usuarioDao.buscarPorCorreo(correo)
+        if (local != null) {
+            usuarioDao.actualizar(local.copy(claveCifrada = cifrarClave(nuevaClave)))
+        }
+        return true
     }
 
     // SHA-256: convierte la clave en un código de 64 caracteres que no se puede revertir

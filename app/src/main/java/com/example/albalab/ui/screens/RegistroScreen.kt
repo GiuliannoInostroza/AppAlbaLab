@@ -19,6 +19,7 @@ import androidx.compose.material.icons.filled.LockReset
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material3.Button
 import androidx.compose.material3.Checkbox
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
@@ -28,6 +29,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.KeyboardType
+import com.example.albalab.data.model.Rol
 import androidx.compose.ui.unit.dp
 import com.example.albalab.navigation.Screen
 import com.example.albalab.ui.components.BarraSuperior
@@ -91,6 +93,22 @@ fun RegistroScreen(
                     error = estado.errores.confirmarClave,
                     esClave = true,
                     teclado = KeyboardType.Password
+                )
+                // Tipo de cuenta (rol): define qué colaboraciones puede registrar
+                Text("Tipo de cuenta", style = MaterialTheme.typography.titleSmall)
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Rol.paraRegistro().forEach { rol ->
+                        FilterChip(
+                            selected = estado.rol == rol,
+                            onClick = { usuarioViewModel.onRolChange(rol) },
+                            label = { Text(rol.nombre) }
+                        )
+                    }
+                }
+                Text(
+                    text = "Puedes registrar: " + estado.rol.tiposPermitidos.joinToString(", "),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
                 // Checkbox: aceptar términos
                 Row(verticalAlignment = Alignment.CenterVertically) {

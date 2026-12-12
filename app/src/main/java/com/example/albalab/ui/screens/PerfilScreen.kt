@@ -6,6 +6,7 @@ import android.net.Uri
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -20,12 +21,17 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Logout
 import androidx.compose.material.icons.filled.CameraAlt
+import androidx.compose.material.icons.filled.Badge
 import androidx.compose.material.icons.filled.Collections
+import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.Person
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.AssistChip
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
@@ -47,6 +53,7 @@ import com.example.albalab.data.CamaraUriFactory
 import com.example.albalab.navigation.Screen
 import com.example.albalab.ui.components.BarraInferior
 import com.example.albalab.ui.components.BarraSuperior
+import com.example.albalab.ui.components.CampoTexto
 import com.example.albalab.ui.components.ImagenInteligente
 import com.example.albalab.viewmodel.ColaboracionViewModel
 import com.example.albalab.viewmodel.MainViewModel
@@ -63,7 +70,14 @@ fun PerfilScreen(
     val usuario by usuarioViewModel.usuarioActual.collectAsState()
     val colaboraciones by colaboracionViewModel.colaboraciones.collectAsState()
 
+    val rol by usuarioViewModel.rol.collectAsState()
+    val errorNombre by usuarioViewModel.errorNombre.collectAsState()
+
     var uriPendienteCamara by remember { mutableStateOf<Uri?>(null) }
+
+    // Editar perfil: el campo aparece al tocar el lápiz
+    var editandoNombre by remember { mutableStateOf(false) }
+    var nombreNuevo by remember { mutableStateOf("") }
 
     LaunchedEffect(usuario) {
         usuario?.let { colaboracionViewModel.cargarColaboraciones(it.correo) }
@@ -149,7 +163,48 @@ fun PerfilScreen(
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 ImagenInteligente(imagenUri = usuario?.fotoUri?.let { Uri.parse(it) })
-                Text(text = usuario?.nombre ?: "", style = MaterialTheme.typography.headlineMedium)
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(text = usuario?.nombre ?: "", style = MaterialTheme.typography.headlineMedium)
+                    IconButton(onClick = {
+                        nombreNuevo = usuario?.nombre ?: ""
+                        usuarioViewModel.limpiarErrorNombre()
+                        editandoNombre = !editandoNombre
+                    }) {
+                        Icon(Icons.Filled.Edit, contentDescription = "Editar nombre")
+                    }
+                }
+                // Formulario de edición del perfil (se guarda en Room)
+                AnimatedVisibility(visible = editandoNombre) {
+                    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        CampoTexto(
+                            valor = nombreNuevo,
+                            onValorChange = {
+                                nombreNuevo = it
+                                usuarioViewModel.limpiarErrorNombre()
+                            },
+                            etiqueta = "Nombre",
+                            icono = Icons.Filled.Person,
+                            error = errorNombre
+                        )
+                        Button(
+                            onClick = {
+                                if (usuarioViewModel.guardarNombre(nombreNuevo)) {
+                                    editandoNombre = false
+                                    Toast.makeText(context, "Perfil actualizado", Toast.LENGTH_SHORT).show()
+                                }
+                            },
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Text("Guardar nombre")
+                        }
+                    }
+                }
+                // Rol del usuario
+                AssistChip(
+                    onClick = {},
+                    label = { Text("Cuenta: ${rol.nombre}") },
+                    leadingIcon = { Icon(Icons.Filled.Badge, contentDescription = null) }
+                )
                 Text(
                     text = usuario?.correo ?: "",
                     style = MaterialTheme.typography.bodyLarge,

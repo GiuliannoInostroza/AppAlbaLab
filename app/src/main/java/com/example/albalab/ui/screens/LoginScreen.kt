@@ -107,6 +107,12 @@ fun LoginScreen(
                 ) {
                     Text("Ingresar")
                 }
+                TextButton(onClick = {
+                    usuarioViewModel.nuevoRecuperar()
+                    mainViewModel.navigateTo(Screen.Recuperar)
+                }) {
+                    Text("¿Olvidaste tu contraseña?")
+                }
                 TextButton(onClick = { mainViewModel.navigateTo(Screen.Registro) }) {
                     Text("¿No tienes cuenta? Regístrate")
                 }
